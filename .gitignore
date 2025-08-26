@@ -1,0 +1,57 @@
+# Node modules and build artifacts
+node_modules/
+dist/
+build/
+dist-ssr/
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Runtime data
+*.pid
+*.seed
+*.pid.lock
+
+# Dependency directories
+jspm_packages/
+
+# Environment variables (VERY IMPORTANT 🔑)
+.env
+.env.*      # in case you have .env.development, .env.production, etc.
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS-specific
+Thumbs.db
+ehthumbs.db
+
+# Optional: lock files (if you want consistent installs, you can remove this)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Coverage / testing
+coverage/
+*.lcov
+.nyc_output/
+
+# Misc
+*.tgz
+".env" 
+.env 
