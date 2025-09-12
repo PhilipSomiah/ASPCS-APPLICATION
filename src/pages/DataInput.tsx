@@ -358,6 +358,10 @@ const DataInput = () => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-6">
+                  {/* --- NEW: Display sample measure at the top --- */}
+                  <div className="mb-4 text-lg font-semibold text-blue-700">
+                    Sample measure: {productionConfig?.parameter ? productionConfig.parameter : "e.g. (starch content)"}
+                  </div>
                   <div className="overflow-x-auto rounded-lg border">
                     <Table>
                       <TableHeader>
@@ -365,8 +369,9 @@ const DataInput = () => {
                           <TableHead className="font-semibold">Subgroup ID</TableHead>
                           <TableHead className="font-semibold">Production #</TableHead>
                           <TableHead className="font-semibold">Date</TableHead>
+                          {/* --- Change Value 1, Value 2... to Sample 1, Sample 2... --- */}
                           {Array(productionConfig.sampleSize).fill(0).map((_, i) => (
-                            <TableHead key={i} className="font-semibold">Value {i + 1}</TableHead>
+                            <TableHead key={i} className="font-semibold">{`Sample ${i + 1}`}</TableHead>
                           ))}
                           <TableHead className="font-semibold">Actions</TableHead>
                         </TableRow>

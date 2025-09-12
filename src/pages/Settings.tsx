@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useData } from "@/contexts/DataContext";
 import { Button } from "@/components/ui/button";
@@ -11,12 +10,17 @@ import { Separator } from "@/components/ui/separator";
 
 const Settings = () => {
   const { constants, setConstants } = useData();
-  
+
+  // Guard for missing constants (prevents crash if context is not ready)
+  if (!constants) {
+    return <div className="p-8 text-red-600">Error: Chart constants not loaded.</div>;
+  }
+
   // Local state for constants
-  const [a2, setA2] = useState(constants.a2.toString());
-  const [d3, setD3] = useState(constants.d3.toString());
-  const [d4, setD4] = useState(constants.d4.toString());
-  
+  const [a2, setA2] = useState(constants.a2?.toString() ?? "");
+  const [d3, setD3] = useState(constants.d3?.toString() ?? "");
+  const [d4, setD4] = useState(constants.d4?.toString() ?? "");
+
   // Constants for common subgroup sizes
   const CONSTANTS_TABLE = {
     "2": { a2: 1.880, d3: 0, d4: 3.267 },
@@ -29,7 +33,7 @@ const Settings = () => {
     "9": { a2: 0.337, d3: 0.184, d4: 1.816 },
     "10": { a2: 0.308, d3: 0.223, d4: 1.777 }
   };
-  
+
   // Handle subgroup size change
   const handleSubgroupSizeChange = (size: string) => {
     if (size in CONSTANTS_TABLE) {
@@ -39,13 +43,13 @@ const Settings = () => {
       setD4(newConstants.d4.toString());
     }
   };
-  
+
   // Save constants
   const saveConstants = () => {
     const newA2 = parseFloat(a2);
     const newD3 = parseFloat(d3);
     const newD4 = parseFloat(d4);
-    
+
     if (isNaN(newA2) || isNaN(newD3) || isNaN(newD4)) {
       toast({
         variant: "destructive",
@@ -54,13 +58,13 @@ const Settings = () => {
       });
       return;
     }
-    
+
     setConstants({
       a2: newA2,
       d3: newD3,
       d4: newD4
     });
-    
+
     toast({
       title: "Settings Saved",
       description: "Chart constants have been updated successfully.",
@@ -68,15 +72,14 @@ const Settings = () => {
   };
 
   return (
-    <div>
+    <div className="p-6">
       <h1 className="text-3xl font-bold mb-6">Settings</h1>
-      
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Control Chart Constants</CardTitle>
             <CardDescription>
-              Configure control chart constants based on your subgroup size
+              Configure control chart constants based on your subgroup size.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -98,19 +101,15 @@ const Settings = () => {
                 Selecting a subgroup size will automatically set the standard constants.
               </p>
             </div>
-            
             <Separator className="my-4" />
-            
             <div className="space-y-2">
               <Label htmlFor="a2">A2 (for X-bar chart)</Label>
               <Input id="a2" value={a2} onChange={(e) => setA2(e.target.value)} />
             </div>
-            
             <div className="space-y-2">
               <Label htmlFor="d3">D3 (for R chart LCL)</Label>
               <Input id="d3" value={d3} onChange={(e) => setD3(e.target.value)} />
             </div>
-            
             <div className="space-y-2">
               <Label htmlFor="d4">D4 (for R chart UCL)</Label>
               <Input id="d4" value={d4} onChange={(e) => setD4(e.target.value)} />
@@ -120,12 +119,11 @@ const Settings = () => {
             <Button onClick={saveConstants}>Save Constants</Button>
           </CardFooter>
         </Card>
-        
         <Card>
           <CardHeader>
             <CardTitle>About Control Charts</CardTitle>
             <CardDescription>
-              Information about different control chart types and their applications
+              Information about different control chart types and their applications.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -135,21 +133,18 @@ const Settings = () => {
                 Used to monitor the mean of a process based on samples taken from the process at regular intervals.
               </p>
             </div>
-            
             <div>
               <h3 className="font-semibold">R Chart</h3>
               <p className="text-sm text-muted-foreground">
                 Used in conjunction with X-bar charts to monitor process variation.
               </p>
             </div>
-            
             <div>
               <h3 className="font-semibold">C Chart</h3>
               <p className="text-sm text-muted-foreground">
                 Used to monitor the total number of defects per unit when the size of the unit is constant.
               </p>
             </div>
-            
             <div>
               <h3 className="font-semibold">P Chart</h3>
               <p className="text-sm text-muted-foreground">

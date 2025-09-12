@@ -7,8 +7,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
-import { Switch } from "@/components/ui/switch"; // Import Switch component
-import { Input } from "@/components/ui/input"; // Import Input component
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { ControlLimits } from "@/contexts/DataContext";
 
 const ChartSelection = () => {
@@ -24,32 +24,23 @@ const ChartSelection = () => {
     setProductionConfig,
   } = useData();
 
-  // Check if data AND productionConfig (which holds sampleSize) are available and valid
   const hasDataAndConfig = data && data.length > 0 && productionConfig && productionConfig.sampleSize > 0;
-
-  // State to track if the "Compute Control Limits" button has been clicked for the current chartType
   const [hasUserComputedLimits, setHasUserComputedLimits] = useState(false);
 
-  // Local state for manual limits, initialized from productionConfig
   const [useManualLimitsLocal, setUseManualLimitsLocal] = useState(productionConfig?.useManualLimits || false);
   const [manualUcl, setManualUcl] = useState<number | ''>(productionConfig?.manualUcl ?? '');
   const [manualCl, setManualCl] = useState<number | ''>(productionConfig?.manualCl ?? '');
   const [manualLcl, setManualLcl] = useState<number | ''>(productionConfig?.manualLcl ?? '');
 
-
-  // Effect to clear controlLimits and reset computed status when data or config changes,
-  // or when entering this page if limits were previously computed.
   useEffect(() => {
     if (!hasDataAndConfig) {
       setControlLimits(null);
       setHasUserComputedLimits(false);
-      // Reset local manual limits state if data/config is gone
       setUseManualLimitsLocal(false);
       setManualUcl('');
       setManualCl('');
       setManualLcl('');
     } else {
-      // Sync local manual limits state with productionConfig on mount/config change
       setUseManualLimitsLocal(productionConfig?.useManualLimits || false);
       setManualUcl(productionConfig?.manualUcl ?? '');
       setManualCl(productionConfig?.manualCl ?? '');
@@ -57,7 +48,6 @@ const ChartSelection = () => {
     }
   }, [hasDataAndConfig, setControlLimits, productionConfig]);
 
-  // Handle explicit click of "Compute Control Limits" button
   const handleComputeLimitsClick = () => {
     if (!hasDataAndConfig) {
       toast({
@@ -67,7 +57,7 @@ const ChartSelection = () => {
       });
       return;
     }
-    if (!chartType) { // Ensure a chart type is selected before computing
+    if (!chartType) {
       toast({
         variant: "destructive",
         title: "Chart Type Not Selected",
@@ -75,8 +65,6 @@ const ChartSelection = () => {
       });
       return;
     }
-
-    // If manual limits are enabled, validate them before setting productionConfig
     if (useManualLimitsLocal) {
       if (isNaN(manualUcl as number) || isNaN(manualCl as number) || isNaN(manualLcl as number)) {
         toast({
@@ -95,30 +83,25 @@ const ChartSelection = () => {
         return;
       }
     }
-
-    // IMPORTANT: First update productionConfig in DataContext with the current manual limits settings
     const updatedConfig = {
-      ...productionConfig!, // Use ! as hasDataAndConfig ensures it's not null
+      ...productionConfig!,
       useManualLimits: useManualLimitsLocal,
       manualUcl: useManualLimitsLocal ? (manualUcl as number) : undefined,
       manualCl: useManualLimitsLocal ? (manualCl as number) : undefined,
       manualLcl: useManualLimitsLocal ? (manualLcl as number) : undefined,
     };
-    setProductionConfig(updatedConfig); // Update the global state
-
-    // Then, trigger the computation via DataContext, passing the *updated* config and overrides
+    setProductionConfig(updatedConfig);
     computeControlLimits(
-      updatedConfig, // Pass the explicitly updated config
-      useManualLimitsLocal, // This is the useManualOverride parameter
+      updatedConfig,
+      useManualLimitsLocal,
       manualUcl as number,
       manualCl as number,
       manualLcl as number
     );
-    setHasUserComputedLimits(true); // Mark that user has explicitly computed limits
-
+    setHasUserComputedLimits(true);
     toast({
-        title: "Control Limits Calculation Initiated",
-        description: "Attempting to calculate control limits. The results will appear below.",
+      title: "Control Limits Calculation Initiated",
+      description: "Attempting to calculate control limits. The results will appear below.",
     });
   };
 
@@ -131,8 +114,6 @@ const ChartSelection = () => {
       });
       return;
     }
-
-    // Always create an updated config reflecting the current state of manual limits
     const currentConfigForCompute = {
       ...productionConfig!,
       useManualLimits: useManualLimitsLocal,
@@ -140,12 +121,9 @@ const ChartSelection = () => {
       manualCl: useManualLimitsLocal ? (manualCl as number) : undefined,
       manualLcl: useManualLimitsLocal ? (manualLcl as number) : undefined,
     };
-
-    // Update the global productionConfig state
     setProductionConfig(currentConfigForCompute);
 
     if (useManualLimitsLocal) {
-      // Validate manual limits if enabled
       if (isNaN(manualUcl as number) || isNaN(manualCl as number) || isNaN(manualLcl as number)) {
         toast({
           variant: "destructive",
@@ -162,28 +140,22 @@ const ChartSelection = () => {
         });
         return;
       }
-
-      // Trigger the computation via DataContext, passing the *updated* config and explicit manual overrides
       computeControlLimits(
-        currentConfigForCompute, // Pass the explicitly updated config
-        true, // Explicitly tell DataContext to use manual mode
+        currentConfigForCompute,
+        true,
         manualUcl as number,
         manualCl as number,
         manualLcl as number
       );
-      setHasUserComputedLimits(true); // Mark as computed for rendering the card
+      setHasUserComputedLimits(true);
       toast({
         title: "Manual Limits Applied",
         description: "Chart will be generated with your specified control limits.",
       });
-      // The useEffect will handle navigation once controlLimits are updated.
       return;
     }
-
-    // If not using manual limits, ensure productionConfig reflects auto mode and compute
-    computeControlLimits(currentConfigForCompute); // Pass the latest config for auto-compute
+    computeControlLimits(currentConfigForCompute);
     setHasUserComputedLimits(true);
-    // The useEffect will handle navigation
   };
 
   const formatNumber = (num: number | null | undefined) => {
@@ -202,9 +174,7 @@ const ChartSelection = () => {
     }
   };
 
-  // Add this function above your return statement:
   const handleViewChartClick = () => {
-    // Only navigate if controlLimits exist and have been computed
     if (controlLimits && hasUserComputedLimits && hasDataAndConfig) {
       navigate("/chart-visualization");
     } else {
@@ -241,25 +211,21 @@ const ChartSelection = () => {
               <RadioGroup
                 value={chartType}
                 onValueChange={(value) => {
-                    setChartType(value as "xbar" | "r" | "c" | "p");
-                    setControlLimits(null); // Clear previous limits when chart type changes
-                    setHasUserComputedLimits(false); // Reset computed status
-                    // If switching chart type, and manual limits are NOT active,
-                    // auto-compute limits for the new chart type.
-                    // If manual limits ARE active, user needs to re-click "Compute" or "View Chart"
-                    if (!useManualLimitsLocal && hasDataAndConfig) {
-                      const updatedConfig = { // Create a temporary config for auto-compute
-                        ...productionConfig!,
-                        useManualLimits: false, // Explicitly set to false for auto-compute
-                        manualUcl: undefined,
-                        manualCl: undefined,
-                        manualLcl: undefined,
-                      };
-                      setProductionConfig(updatedConfig); // Update the global state
-                      // Trigger computeControlLimits with the updated config for auto mode
-                      computeControlLimits(updatedConfig);
-                      setHasUserComputedLimits(true);
-                    }
+                  setChartType(value as "xbar" | "r" | "c" | "p");
+                  setControlLimits(null);
+                  setHasUserComputedLimits(false);
+                  if (!useManualLimitsLocal && hasDataAndConfig) {
+                    const updatedConfig = {
+                      ...productionConfig!,
+                      useManualLimits: false,
+                      manualUcl: undefined,
+                      manualCl: undefined,
+                      manualLcl: undefined,
+                    };
+                    setProductionConfig(updatedConfig);
+                    computeControlLimits(updatedConfig);
+                    setHasUserComputedLimits(true);
+                  }
                 }}
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
               >
@@ -281,20 +247,17 @@ const ChartSelection = () => {
                 </div>
               </RadioGroup>
 
-              {/* Manual Limits Toggle */}
               <div className="flex items-center space-x-2 mt-6 p-4 border rounded-md bg-blue-50/20">
                 <Switch
                   id="manual-limits-toggle"
                   checked={useManualLimitsLocal}
                   onCheckedChange={(checked) => {
                     setUseManualLimitsLocal(checked);
-                    setControlLimits(null); // Clear displayed limits when toggle changes
-                    setHasUserComputedLimits(false); // Reset computed status
-                    // Update productionConfig immediately when toggle changes
+                    setControlLimits(null);
+                    setHasUserComputedLimits(false);
                     setProductionConfig({
-                      ...productionConfig!, // Ensure productionConfig is not null
+                      ...productionConfig!,
                       useManualLimits: checked,
-                      // Clear manual values in context if switching off manual limits
                       manualUcl: checked ? (manualUcl as number || undefined) : undefined,
                       manualCl: checked ? (manualCl as number || undefined) : undefined,
                       manualLcl: checked ? (manualLcl as number || undefined) : undefined,
@@ -304,7 +267,6 @@ const ChartSelection = () => {
                 <Label htmlFor="manual-limits-toggle">Use Manual Control Limits</Label>
               </div>
 
-              {/* Manual Limit Input Fields */}
               {useManualLimitsLocal && (
                 <div className="flex flex-col md:flex-row md:space-x-4 mt-4 p-4 border rounded-md bg-blue-50/10">
                   <div className="flex-1 flex flex-col space-y-1">
@@ -351,20 +313,17 @@ const ChartSelection = () => {
 
             </CardContent>
             <CardFooter className="flex justify-between">
-              {/* Conditionally render Compute button */}
               {!useManualLimitsLocal && (
                 <Button onClick={handleComputeLimitsClick} disabled={!chartType}>
                   Compute Control Limits
                 </Button>
               )}
-              {/* View Chart button always present, but its action changes based on useManualLimitsLocal */}
               <Button onClick={viewChart} disabled={!chartType}>
                 View Chart
               </Button>
             </CardFooter>
           </Card>
 
-          {/* Conditional rendering: Only show if controlLimits exist AND user has explicitly computed them */}
           {controlLimits && hasUserComputedLimits && (
             <Card className="mb-6">
               <CardHeader>
@@ -386,7 +345,7 @@ const ChartSelection = () => {
                     <p className="text-2xl">{formatNumber(controlLimits.lcl)}</p>
                   </div>
                   <div className="p-4 border rounded-md bg-blue-50">
-                    <h3 className="font-semibold text-blue-700">Estimated $\sigma$</h3>
+                    <h3 className="font-semibold text-blue-700">Estimated σ</h3>
                     <p className="text-2xl">{formatNumber(controlLimits.estimatedStdDev)}</p>
                   </div>
                 </div>

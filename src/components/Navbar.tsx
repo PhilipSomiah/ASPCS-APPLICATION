@@ -25,7 +25,7 @@ const Navbar = () => {
   const handleLogout = () => {
     localStorage.removeItem("token"); // Clear the authentication token
     localStorage.removeItem("userFirstName"); // Clear the stored user's first name
-    navigate("/auth"); // Redirect to the login page
+    navigate("/"); // Redirect to the login page
   };
 
   return (

@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from "recharts";
 import html2canvas from "html2canvas";
-import { saveAs } from "file-saver";
+import jsPDF from "jspdf"; // For PDF export
+import { saveAs } from "file-saver"; // Already imported for chart download
+import { useEffect } from "react";
 
 
 const ChartVisualization = () => {
@@ -131,21 +133,29 @@ const ChartVisualization = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt: `Generate a detailed production data report based on the following control chart data.
+          prompt: `Generate a detailed production data report in clear, well-structured sections (no table, no bullet points, no asterisks, no markdown). 
+          Use section headings like "Summary", "Process Stability", "Out-of-Control Points", and "Recommendations". 
+          Make the report concise, readable, and suitable for direct display in a web app. 
           Chart Type: ${getChartTitle()}
           Production Variable: ${productionConfig?.variable}
           Production Type: ${productionConfig?.productionType}
           Parameter Monitored: ${productionConfig?.parameter}
           Sample Size: ${productionConfig?.sampleSize}
-          Data Points: ${JSON.stringify(chartData.map(p => p.value))}\n
-          Control Limits: UCL=${controlLimits?.ucl.toFixed(3)}, CL=${controlLimits?.cl.toFixed(3)}, LCL=${controlLimits?.lcl.toFixed(3)}\n
-          Estimated Process Standard Deviation (Sigma): ${controlLimits?.estimatedStdDev !== null && controlLimits?.estimatedStdDev !== undefined && !isNaN(controlLimits.estimatedStdDev) ? controlLimits.estimatedStdDev.toFixed(3) : 'N/A'}\n
-          Number of Out-of-Control Points: ${outOfControlCount}\n
-          Based on this, please provide an analysis of process stability, potential causes for out-of-control points, and recommendations for improvement.`,
+          Data Points: ${JSON.stringify(chartData.map(p => p.value))}
+          Control Limits: UCL=${controlLimits?.ucl.toFixed(3)}, CL=${controlLimits?.cl.toFixed(3)}, LCL=${controlLimits?.lcl.toFixed(3)}
+          Estimated Process Standard Deviation (Sigma): ${controlLimits?.estimatedStdDev !== null && controlLimits?.estimatedStdDev !== undefined && !isNaN(controlLimits.estimatedStdDev) ? controlLimits.estimatedStdDev.toFixed(3) : 'N/A'}
+          Number of Out-of-Control Points: ${outOfControlCount}
+          `,
         }),
       });
       const json = await res.json();
-      setReport(json.report || json.result || json.error || "No report generated.");
+      setReport(
+        json.report ||
+        json.result ||
+        json.answer ||
+        JSON.stringify(json) ||
+        "No report generated."
+      );
     } catch (e) {
       setReport("Error generating report.");
     }
@@ -173,6 +183,25 @@ const ChartVisualization = () => {
       console.error("Error downloading chart:", error);
     }
   }, [chartType]);
+
+  // Download as TXT (Word-compatible)
+  const handleDownloadWord = () => {
+    if (!report) return;
+    const blob = new Blob([report.replace(/\*/g, "")], { type: "text/plain;charset=utf-8" });
+    saveAs(blob, `AI-Report-${new Date().toISOString().slice(0, 10)}.doc`);
+  };
+
+  // Download as PDF
+  const handleDownloadPDF = () => {
+    if (!report) return;
+    const doc = new jsPDF();
+    const lines = doc.splitTextToSize(report.replace(/\*/g, ""), 180);
+    doc.setTextColor(33, 86, 219); // Blue
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
+    doc.text(lines, 10, 20);
+    doc.save(`AI-Report-${new Date().toISOString().slice(0, 10)}.pdf`);
+  };
 
   function getAISuggestion(chartType: string) {
     switch (chartType) {
@@ -411,7 +440,20 @@ const ChartVisualization = () => {
             Generate AI Report
           </Button>
           {report && (
-            <div className="mt-2 p-2 bg-gray-50 border rounded text-sm">{report}</div>
+            <div
+              className="mt-4 p-6 rounded-lg border border-blue-200 bg-blue-50 shadow text-blue-800 font-sans"
+              style={{ whiteSpace: "pre-line", fontSize: "1.05rem", lineHeight: 1.7 }}
+            >
+              {report.replace(/\*/g, "")}
+              <div className="flex gap-4 mt-6">
+                <Button onClick={handleDownloadWord} className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Download as Word
+                </Button>
+                <Button onClick={handleDownloadPDF} className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Download as PDF
+                </Button>
+              </div>
+            </div>
           )}
         </>
       )}
